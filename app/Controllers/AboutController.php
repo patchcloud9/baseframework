@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\AboutContent;
+use App\Services\ImageUploadService;
 use App\Services\LogService;
 use Core\Validator;
 
@@ -14,10 +15,12 @@ use Core\Validator;
 class AboutController extends Controller
 {
     private LogService $logService;
+    private ImageUploadService $imageUploadService;
 
     public function __construct()
     {
         $this->logService = new LogService();
+        $this->imageUploadService = new ImageUploadService();
     }
 
     /**
@@ -176,40 +179,14 @@ class AboutController extends Controller
     {
         $file = $_FILES[$fileKey];
 
-        // Validate file type
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mimeType = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
-
-        $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-        if (!in_array($mimeType, $allowedTypes)) {
-            $this->flash('danger', 'Invalid image type. Only JPG, PNG, GIF, and WebP are allowed.');
-            return null;
-        }
-
-        // Validate file size (max 5MB)
-        if ($file['size'] > 5 * 1024 * 1024) {
-            $this->flash('danger', 'Image too large. Maximum size is 5MB.');
-            return null;
-        }
-
-        // Generate unique filename
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $filename = $prefix . '_' . bin2hex(random_bytes(16)) . '.' . $extension;
-
-        // Create upload directory if it doesn't exist
         $uploadDir = BASE_PATH . '/public/uploads/about';
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0775, true);
+        $result = $this->imageUploadService->store($file, $uploadDir, $prefix);
+
+        if (isset($result['error'])) {
+            $this->flash('danger', $result['error']);
+            return null;
         }
 
-        // Move uploaded file
-        $uploadPath = $uploadDir . '/' . $filename;
-        if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
-            return '/uploads/about/' . $filename;
-        }
-
-        $this->flash('danger', 'Failed to upload image');
-        return null;
+        return '/uploads/about/' . $result['filename'];
     }
 }

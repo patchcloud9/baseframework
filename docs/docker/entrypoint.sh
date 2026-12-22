@@ -9,8 +9,8 @@ echo "Starting Base Framework setup..."
 # Create PHP upload configuration
 echo "Configuring PHP upload limits..."
 cat > /usr/local/etc/php/conf.d/uploads.ini <<EOF
-upload_max_filesize = 10M
-post_max_size = 12M
+upload_max_filesize = 16M
+post_max_size = 18M
 memory_limit = 256M
 max_execution_time = 60
 EOF
@@ -22,6 +22,18 @@ if ! php -m | grep -q pdo_mysql; then
     echo "pdo_mysql extension installed successfully"
 else
     echo "pdo_mysql extension already installed"
+fi
+
+# Check if gd extension is installed (required for resizing uploaded images)
+if ! php -m | grep -qi '^gd$'; then
+    echo "Installing gd extension..."
+    apt-get update
+    apt-get install -y --no-install-recommends libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp
+    docker-php-ext-install gd
+    echo "gd extension installed successfully"
+else
+    echo "gd extension already installed"
 fi
 
 # Enable Apache mod_rewrite (required for front controller routing)
@@ -88,8 +100,8 @@ echo "  - mod_rewrite: enabled"
 echo "  - AllowOverride: All"
 echo "  - Storage directories: created & permissioned"
 echo "  - Upload directories: created & permissioned"
-echo "  - PHP upload_max_filesize: 10M"
-echo "  - PHP post_max_size: 12M"
+echo "  - PHP upload_max_filesize: 16M"
+echo "  - PHP post_max_size: 18M"
 echo "=========================================="
 
 # Start Apache in foreground

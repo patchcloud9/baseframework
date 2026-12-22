@@ -74,7 +74,7 @@ $layout = 'main';
                             </label>
                         </div>
                     </div>
-                    <p class="help">JPG, PNG, GIF, or WebP. Max 5MB.</p>
+                    <p class="help">JPG, PNG, GIF, or WebP. Max 15MB (automatically resized to fit under 4.5MB).</p>
 
                     <?php if (!empty($content['section1_image'])): ?>
                         <div class="mt-3">
@@ -165,7 +165,7 @@ $layout = 'main';
                             </label>
                         </div>
                     </div>
-                    <p class="help">JPG, PNG, GIF, or WebP. Max 5MB.</p>
+                    <p class="help">JPG, PNG, GIF, or WebP. Max 15MB (automatically resized to fit under 4.5MB).</p>
 
                     <?php if (!empty($content['section2_image'])): ?>
                         <div class="mt-3">

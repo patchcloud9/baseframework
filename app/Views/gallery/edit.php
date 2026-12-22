@@ -132,7 +132,7 @@
                                 <div class="control">
                                     <input class="input" type="file" name="image" id="replace-image-input" accept="image/jpeg,image/png,image/gif,image/webp" onchange="previewReplacement(this)">
                                 </div>
-                                <p class="help">Optional. JPG, PNG, GIF, WebP — max 5MB. Leave blank to keep the current image.</p>
+                                <p class="help">Optional. JPG, PNG, GIF, WebP — max 15MB (automatically resized to fit under 4.5MB). Leave blank to keep the current image.</p>
                                 <div id="replace-preview" class="mt-2" style="display:none;">
                                     <p class="is-size-7 has-text-grey mb-1">New image preview:</p>
                                     <img id="replace-preview-img" src="" alt="Preview" style="max-height:180px; border:1px solid #dbdbdb; border-radius:4px;">

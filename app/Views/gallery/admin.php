@@ -89,7 +89,7 @@
                                 </label>
                             </div>
                         </div>
-                        <p class="help">Supported formats: JPG, PNG, GIF, WebP. Max size: 5MB</p>
+                        <p class="help">Supported formats: JPG, PNG, GIF, WebP. Max size: 15MB (larger images are automatically resized to fit under 4.5MB)</p>
                     </div>
                     
                     <div class="field">

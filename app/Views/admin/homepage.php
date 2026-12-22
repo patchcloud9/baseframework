@@ -117,7 +117,7 @@ $layout = 'main';
                             </label>
                         </div>
                     </div>
-                    <p class="help">Used when "Image" is selected. JPG, PNG, GIF, or WebP. Max 5MB.</p>
+                    <p class="help">Used when "Image" is selected. JPG, PNG, GIF, or WebP. Max 15MB (automatically resized to fit under 4.5MB).</p>
                     <?php if (!empty($settings['hero_background_image'])): ?>
                         <div class="mt-3">
                             <figure class="image is-128x128">
@@ -308,7 +308,7 @@ $layout = 'main';
                             </label>
                         </div>
                     </div>
-                    <p class="help">JPG, PNG, GIF, or WebP. Max 5MB.</p>
+                    <p class="help">JPG, PNG, GIF, or WebP. Max 15MB (automatically resized to fit under 4.5MB).</p>
                     <?php if (!empty($settings['bottom_section_image'])): ?>
                         <div class="mt-3">
                             <figure class="image is-16by9" style="max-width: 400px;">

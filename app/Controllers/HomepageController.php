@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\HomepageSetting;
+use App\Services\ImageUploadService;
 use Core\Validator;
 
 /**
@@ -12,6 +13,13 @@ use Core\Validator;
  */
 class HomepageController extends Controller
 {
+    private ImageUploadService $imageUploadService;
+
+    public function __construct()
+    {
+        $this->imageUploadService = new ImageUploadService();
+    }
+
     /**
      * Show homepage settings form
      * Route: GET /admin/homepage
@@ -267,41 +275,14 @@ class HomepageController extends Controller
             return null;
         }
         
-        // Validate file type
-        $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mimeType = finfo_file($finfo, $file['tmp_name']);
-        // Note: finfo_close() is deprecated in PHP 8.5+ and unnecessary (auto-freed)
-        
-        if (!in_array($mimeType, $allowedTypes)) {
-            $this->flash('warning', 'Invalid image type for ' . $prefix . '. Only JPG, PNG, GIF, and WebP allowed.');
-            return null;
-        }
-        
-        // Validate file size (max 5MB)
-        if ($file['size'] > 5 * 1024 * 1024) {
-            $this->flash('warning', 'Image too large for ' . $prefix . '. Maximum 5MB allowed.');
-            return null;
-        }
-        
-        // Generate unique filename
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $filename = $prefix . '_' . uniqid() . '.' . $extension;
-        
-        // Upload directory
         $uploadDir = BASE_PATH . '/public/uploads/homepage';
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0775, true);
+        $result = $this->imageUploadService->store($file, $uploadDir, $prefix);
+
+        if (isset($result['error'])) {
+            $this->flash('warning', $prefix . ': ' . $result['error']);
+            return null;
         }
-        
-        $filePath = $uploadDir . '/' . $filename;
-        
-        // Move uploaded file
-        if (move_uploaded_file($file['tmp_name'], $filePath)) {
-            return '/uploads/homepage/' . $filename;
-        }
-        
-        $this->flash('warning', 'Failed to upload ' . $prefix . ' image');
-        return null;
+
+        return '/uploads/homepage/' . $result['filename'];
     }
 }

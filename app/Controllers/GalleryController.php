@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\GalleryImage;
+use App\Services\ImageUploadService;
 use App\Services\LogService;
 use Core\Validator;
 
@@ -23,10 +24,12 @@ use Core\Validator;
 class GalleryController extends Controller
 {
     private LogService $logService;
-    
+    private ImageUploadService $imageUploadService;
+
     public function __construct()
     {
         $this->logService = new LogService();
+        $this->imageUploadService = new ImageUploadService();
     }
     
     /**
@@ -135,87 +138,26 @@ class GalleryController extends Controller
         }
         
         $file = $_FILES['image'];
-        
-        // Validate file type
-        $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mimeType = finfo_file($finfo, $file['tmp_name']);
-        // Note: finfo_close() is deprecated in PHP 8.5+ and resources are freed automatically
-        
-        if (!in_array($mimeType, $allowedTypes)) {
-            $this->logService->add('warning', 'Gallery upload failed - invalid mime type', [
-                'user_id' => auth_user()['id'] ?? null,
-                'mime' => $mimeType,
-                'original_name' => sanitize_for_log(['name' => $file['name']])['name'] ?? null,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-            ]);
 
-            $this->flash('danger', 'Invalid file type. Only JPG, PNG, GIF, and WebP images are allowed.');
-            $this->redirect('/admin/gallery');
-            return;
-        }
-        
-        // Validate file size (max 5MB)
-        if ($file['size'] > 5 * 1024 * 1024) {
-            $this->logService->add('warning', 'Gallery upload failed - file too large', [
+        // Validate, resize to fit under 4.5MB if needed, and store under a random filename
+        $uploadDir = BASE_PATH . '/public/uploads/gallery';
+        $uploadResult = $this->imageUploadService->store($file, $uploadDir, 'gallery');
+
+        if (isset($uploadResult['error'])) {
+            $this->logService->add('warning', 'Gallery upload failed - ' . $uploadResult['error'], [
                 'user_id' => auth_user()['id'] ?? null,
                 'size' => $file['size'],
                 'original_name' => sanitize_for_log(['name' => $file['name']])['name'] ?? null,
                 'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
             ]);
 
-            $this->flash('danger', 'File size too large. Maximum 5MB allowed.');
+            $this->flash('danger', $uploadResult['error']);
             $this->redirect('/admin/gallery');
             return;
         }
-        
-        // Generate unique filename
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $filename = uniqid('gallery_', true) . '.' . $extension;
-        
-        // Upload directory
-        $uploadDir = BASE_PATH . '/public/uploads/gallery';
-        if (!is_dir($uploadDir)) {
-            if (!mkdir($uploadDir, 0775, true)) {
-                $this->logService->add('error', 'Gallery upload failed - could not create upload directory', [
-                    'upload_dir' => $uploadDir,
-                    'user_id' => auth_user()['id'] ?? null,
-                    'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-                ]);
 
-                $this->flash('danger', 'Failed to create upload directory. Please check permissions.');
-                $this->redirect('/admin/gallery');
-                return;
-            }
-        }
+        $filename = $uploadResult['filename'];
 
-        // Check if directory is writable
-        if (!is_writable($uploadDir)) {
-            $this->logService->add('error', 'Gallery upload failed - upload directory not writable', [
-                'upload_dir' => $uploadDir,
-                'user_id' => auth_user()['id'] ?? null,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-            ]);
-
-            return;
-        }
-        
-        $filePath = $uploadDir . '/' . $filename;
-        
-        // Move uploaded file
-        if (!move_uploaded_file($file['tmp_name'], $filePath)) {
-            $this->logService->add('error', 'Gallery upload failed - move_uploaded_file failed', [
-                'user_id' => auth_user()['id'] ?? null,
-                'target' => $filePath,
-                'original_name' => sanitize_for_log(['name' => $file['name']])['name'] ?? null,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-            ]);
-
-            $this->flash('danger', 'Failed to save uploaded file. Please check directory permissions.');
-            $this->redirect('/admin/gallery');
-            return;
-        }
-        
         // Save to database
         $image = GalleryImage::create([
             'title' => $this->input('title'),
@@ -322,42 +264,20 @@ class GalleryController extends Controller
         if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
             $file = $_FILES['image'];
 
-            // Validate MIME type
-            $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mimeType = finfo_file($finfo, $file['tmp_name']);
+            $uploadDir = BASE_PATH . '/public/uploads/gallery';
+            $uploadResult = $this->imageUploadService->store($file, $uploadDir, 'gallery');
 
-            if (!in_array($mimeType, $allowedTypes)) {
-                $this->logService->add('warning', 'Gallery replace failed - invalid mime type', [
+            if (isset($uploadResult['error'])) {
+                $this->logService->add('warning', 'Gallery replace failed - ' . $uploadResult['error'], [
                     'user_id' => auth_user()['id'] ?? null,
-                    'mime' => $mimeType,
                     'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
                 ]);
-                $this->flash('danger', 'Invalid file type. Only JPG, PNG, GIF, and WebP images are allowed.');
+                $this->flash('danger', $uploadResult['error']);
                 $this->redirect('/admin/gallery/' . $imageId . '/edit');
                 return;
             }
 
-            if ($file['size'] > 5 * 1024 * 1024) {
-                $this->flash('danger', 'File size too large. Maximum 5MB allowed.');
-                $this->redirect('/admin/gallery/' . $imageId . '/edit');
-                return;
-            }
-
-            $uploadDir = BASE_PATH . '/public/uploads/gallery';
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0775, true);
-            }
-
-            $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-            $newFilename = uniqid('gallery_', true) . '.' . $extension;
-            $newFilePath = $uploadDir . '/' . $newFilename;
-
-            if (!move_uploaded_file($file['tmp_name'], $newFilePath)) {
-                $this->flash('danger', 'Failed to save uploaded file. Please check directory permissions.');
-                $this->redirect('/admin/gallery/' . $imageId . '/edit');
-                return;
-            }
+            $newFilename = $uploadResult['filename'];
 
             // Delete old file
             $oldFilePath = BASE_PATH . '/public' . $image['file_path'];
